@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beginners - Fruit & Veggie Kids Academy</title>
+    <!-- Tailwind CSS para diseño moderno, colorido y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka (tipografía infantil amigable y legible) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&display=swap" rel="stylesheet">
+    <!-- FontAwesome para iconos de restaurante y UI -->
+    <link class="z-50" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+        }
+        /* Efecto de volteado 3D para Flashcards */
+        .perspective {
+            perspective: 1000px;
+        }
+        .flip-card-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .flipped {
+            transform: rotateY(180deg);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        /* Partículas flotantes de frutas y destellos */
+        .fruit-particle, .spark-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 100;
+            will-change: transform, opacity;
+        }
+        .fruit-particle {
+            font-size: 3rem;
+        }
+        .spark-particle {
+            font-size: 1.8rem;
+            color: #fbbf24;
+        }
+        /* Onda de animación roja para el micrófono activo */
+        @keyframes pulse-red {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            50% { transform: scale(1.1); box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+        }
+        .mic-listening {
+            animation: pulse-red 1.5s infinite;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-amber-50 via-orange-100 to-yellow-50 min-h-screen text-slate-800 pb-12 overflow-x-hidden font-fredoka font-medium">
+
+    <!-- Capa de siluetas de fondo translúcidas (Watermarks) -->
+    <div id="background-silhouettes" class="fixed inset-0 pointer-events-none overflow-hidden z-0"></div>
+
+    <!-- Canvas para efectos de confeti general -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- Header Principal -->
+    <header class="bg-white/90 backdrop-blur shadow-md border-b-4 border-green-400 py-6 px-4 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <span class="text-4xl animate-bounce">🍎</span>
+                <div>
+                    <h1 class="text-3xl font-extrabold text-emerald-600 tracking-wide">Beginners Academy</h1>
+                    <p class="text-sm text-emerald-500 font-medium">Fruits & Vegetables • English A1</p>
+                </div>
+                <span class="text-4xl animate-bounce" style="animation-delay: 0.2s">🥦</span>
+            </div>
+            
+            <!-- Controles Superiores: Música y Progreso -->
+            <div class="flex items-center gap-3 w-full md:w-auto">
+                <!-- Botón interactivo para controlar la música procedimental -->
+                <button onclick="toggleBackgroundMusic()" id="btn-toggle-music" class="w-10 h-10 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center shadow-sm border border-emerald-200 transition active:scale-95" title="Play/Mute background music">
+                    <i class="fa-solid fa-music"></i>
+                </button>
+
+                <!-- Barra de Progreso del Vocabulario actual (20 Learned como meta) -->
+                <div class="w-full md:w-64 bg-slate-100 rounded-full h-6 relative border-2 border-emerald-300 overflow-hidden">
+                    <div id="overall-progress-bar" class="bg-gradient-to-r from-emerald-400 to-green-500 h-full transition-all duration-500" style="width: 0%"></div>
+                    <span id="overall-progress-text" class="absolute inset-0 flex items-center justify-center text-xs font-bold text-emerald-800">0/20 Learned</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navegación de Pestañas Principales (Optimizado a 3 Columnas con Switcher de Acento en 3D en la Izquierda) -->
+    <div class="max-w-4xl mx-auto mt-6 px-4 flex flex-col sm:flex-row items-center justify-between gap-4 relative z-10">
+        <!-- Switcher de Acento (Mini Tarjeta de Bandera 3D) -->
+        <div class="flex items-center gap-2">
+            <span class="text-slate-500 text-[10px] font-black uppercase tracking-wider whitespace-nowrap select-none">Switch Accent ➜</span>
+            <div onclick="toggleAccent()" class="perspective w-14 h-12 flex-shrink-0" title="Switch Accent">
+                <div id="accent-card-inner" class="flip-card-inner relative w-full h-full text-center transition-transform duration-500 rounded-2xl border-2 border-green-300 shadow-md bg-white cursor-pointer">
+                    <!-- American Flag (Lado Frontal en 3D Isométrica) -->
+                    <div class="absolute inset-0 w-full h-full backface-hidden flex items-center justify-center rounded-2xl bg-white select-none">
+                        <svg class="w-10 h-10" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <g transform="translate(10, 4) scale(0.9)">
+                                <!-- Mástil Plateado en 3D Isométrico -->
+                                <path d="M5 15 L5 48 L7 46 L7 13 Z" fill="#94a3b8" />
+                                <path d="M7 13 L7 46 L9 48 L9 15 Z" fill="#64748b" />
+                                <path d="M5 15 L7 13 L9 15 L7 17 Z" fill="#cbd5e1" />
+                                <!-- Bandera de EE.UU. sesgada isométricamente -->
+                                <g transform="translate(7, 13) skewY(-15)">
+                                    <rect width="32" height="18" fill="white" />
+                                    <!-- 7 Franjas Rojas -->
+                                    <rect y="0" width="32" height="1.38" fill="#b22234" />
+                                    <rect y="2.76" width="32" height="1.38" fill="#b22234" />
+                                    <rect y="5.52" width="32" height="1.38" fill="#b22234" />
+                                    <rect y="8.28" width="32" height="1.38" fill="#b22234" />
+                                    <rect y="11.04" width="32" height="1.38" fill="#b22234" />
+                                    <rect y="13.8" width="32" height="1.38" fill="#b22234" />
+                                    <rect y="16.56" width="32" height="1.44" fill="#b22234" />
+                                    <!-- Cantón Azul -->
+                                    <rect width="14" height="9.66" fill="#3c3b6e" />
+                                    <!-- Puntos que representan las estrellas en tamaño mini -->
+                                    <circle cx="3" cy="2.5" r="0.5" fill="white" />
+                                    <circle cx="7" cy="2.5" r="0.5" fill="white" />
+                                    <circle cx="11" cy="2.5" r="0.5" fill="white" />
+                                    <circle cx="5" cy="5" r="0.5" fill="white" />
+                                    <circle cx="9" cy="5" r="0.5" fill="white" />
+                                    <circle cx="3" cy="7.5" r="0.5" fill="white" />
+                                    <circle cx="7" cy="7.5" r="0.5" fill="white" />
+                                    <circle cx="11" cy="7.5" r="0.5" fill="white" />
+                                </g>
+                            </g>
+                        </svg>
+                    </div>
+                    <!-- British Flag (Lado Trasero en 3D Isométrica) -->
+                    <div class="absolute inset-0 w-full h-full backface-hidden rotate-y-180 flex items-center justify-center rounded-2xl bg-white select-none">
+                        <svg class="w-10 h-10" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <g transform="translate(10, 4) scale(0.9)">
+                                <!-- Mástil Plateado en 3D Isométrico -->
+                                <path d="M5 15 L5 48 L7 46 L7 13 Z" fill="#94a3b8" />
+                                <path d="M7 13 L7 46 L9 48 L9 15 Z" fill="#64748b" />
+                                <path d="M5 15 L7 13 L9 15 L7 17 Z" fill="#cbd5e1" />
+                                <!-- Bandera de Reino Unido sesgada isométricamente -->
+                                <g transform="translate(7, 13) skewY(-15)">
+                                    <rect width="32" height="18" fill="#00247d" />
+                                    <!-- Diagonales blancas y rojas -->
+                                    <path d="M0 0 L32 18 M32 0 L0 18" stroke="white" stroke-width="2.5" />
+                                    <path d="M0 0 L32 18 M32 0 L0 18" stroke="#cf142b" stroke-width="1" />
+                                    <!-- Cruz de San Jorge (Blanca y Roja) -->
+                                    <path d="M16 0 L16 18 M0 9 L32 9" stroke="white" stroke-width="4.5" />
+                                    <path d="M16 0 L16 18 M0 9 L32 9" stroke="#cf142b" stroke-width="2.5" />
+                                </g>
+                            </g>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestañas de navegación -->
+        <nav class="grid grid-cols-3 gap-2 bg-white/80 p-2 rounded-2xl border-2 border-green-200 shadow-sm flex-grow w-full sm:w-auto">
+            <button onclick="switchTab('cards')" id="btn-tab-cards" class="tab-btn active-tab flex flex-col sm:flex-row items-center justify-center gap-2 py-3 px-2 rounded-xl text-lg font-bold transition-all bg-emerald-500 text-white shadow-md">
+                <i class="fa-solid fa-clone text-xl"></i>
+                <span class="text-sm sm:text-base">Flashcards</span>
+            </button>
+            <button onclick="switchTab('sentences')" id="btn-tab-sentences" class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-2 py-3 px-2 rounded-xl text-lg font-bold transition-all text-emerald-600 hover:bg-emerald-50">
+                <i class="fa-solid fa-pen-clip text-xl"></i>
+                <span class="text-sm sm:text-base">Sentences</span>
+            </button>
+            <button onclick="switchTab('pronounce')" id="btn-tab-pronounce" class="tab-btn flex flex-col sm:flex-row items-center justify-center gap-2 py-3 px-2 rounded-xl text-lg font-bold transition-all text-emerald-600 hover:bg-emerald-50">
+                <i class="fa-solid fa-microphone-lines text-xl"></i>
+                <span class="text-sm sm:text-base">Pronunciation</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- Contenedor de Vistas -->
+    <main class="max-w-5xl mx-auto px-4 mt-6 relative z-10">
+
+        <!-- ================= PESTAÑA 1: FLASHCARDS ================= -->
+        <section id="section-cards" class="tab-section block animate-fade-in">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold text-emerald-800">📖 Learn the Vocabulary!</h2>
+                <p class="text-slate-600">Click on any card to see its name, pronunciation, and an example sentence.</p>
+                
+                <!-- Filtros rápidos -->
+                <div class="flex justify-center gap-3 mt-4">
+                    <button onclick="filterCategory('all')" id="filter-all" class="filter-btn px-5 py-2 rounded-full font-bold text-sm border-2 border-emerald-400 bg-emerald-400 text-white shadow">
+                        ✨ All
+                    </button>
+                    <button onclick="filterCategory('fruit')" id="filter-fruit" class="filter-btn px-5 py-2 rounded-full font-bold text-sm border-2 border-rose-300 bg-white text-rose-600 hover:bg-rose-50">
+                        🍓 Fruits
+                    </button>
+                    <button onclick="filterCategory('vegetable')" id="filter-vegetable" class="filter-btn px-5 py-2 rounded-full font-bold text-sm border-2 border-amber-400 bg-white text-amber-700 hover:bg-amber-50">
+                        🥕 Vegetables
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grid de Flashcards -->
+            <div id="flashcards-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-6">
+                <!-- Se inyecta con JavaScript -->
+            </div>
+        </section>
+
+
+        <!-- ================= PESTAÑA 2: SENTENCES (10 EJERCICIOS CON CALIFICACIÓN FINAL Y FUEGOS ARTIFICIALES) ================= -->
+        <section id="section-sentences" class="tab-section hidden animate-fade-in">
+            <!-- CONTENIDO DE JUEGO ACTIVO -->
+            <div id="sentences-game-content" class="bg-white rounded-3xl p-6 md:p-8 border-4 border-amber-300 shadow-xl max-w-2xl mx-auto">
+                <div class="text-center mb-6">
+                    <span class="text-4xl">✍️</span>
+                    <h2 class="text-3xl font-extrabold text-amber-600 font-fredoka">Sentence Builder</h2>
+                    <p class="text-slate-600 mt-1">Complete the blanks to build real sentences!</p>
+                </div>
+
+                <!-- Tarjeta del Ejercicio Actual -->
+                <div class="bg-amber-50 rounded-2xl p-6 border-2 border-amber-200 relative">
+                    <div class="absolute top-3 right-3 text-sm font-bold text-amber-700 bg-amber-200 px-3 py-1 rounded-full">
+                        Level A1
+                    </div>
+
+                    <!-- Indicación amigable de pensamiento -->
+                    <p id="exercise-tip" class="text-sm text-slate-500 font-semibold mb-4 uppercase tracking-wider">Think carefully and choose!</p>
+
+                    <!-- Oración con espacio en blanco -->
+                    <div class="text-xl md:text-2xl font-bold text-slate-800 my-6 flex flex-wrap items-center justify-center gap-2">
+                        <span id="sentence-part-1">My favorite fruit is</span>
+                        <div id="drop-zone" class="border-b-4 border-dashed border-amber-500 min-w-[120px] h-10 px-4 text-center text-amber-600 font-extrabold flex items-center justify-center bg-white rounded-md shadow-inner">
+                            ?
+                        </div>
+                        <span id="sentence-part-2">.</span>
+                        <button onclick="speakCurrentSentence()" class="ml-2 text-emerald-500 hover:text-emerald-600 focus:outline-none" title="Listen to the sentence">
+                            <i class="fa-solid fa-volume-high text-2xl"></i>
+                        </button>
+                    </div>
+
+                    <!-- Opciones de respuesta interactiva (4 opciones por ejercicio mezcladas) -->
+                    <div class="mt-6">
+                        <p class="text-xs text-slate-500 font-bold mb-3 text-center uppercase">Choose the correct option:</p>
+                        <div id="options-container" class="grid grid-cols-2 gap-3">
+                            <!-- Inyectado dinámicamente -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feedback interactivo en inglés -->
+                <div id="exercise-feedback" class="mt-4 p-4 rounded-xl text-center font-bold hidden">
+                    <!-- Correcto / Incorrecto -->
+                </div>
+
+                <!-- Botones de navegación del juego de oraciones -->
+                <div class="flex justify-between items-center mt-6">
+                    <button onclick="prevExercise()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl font-bold text-slate-600 transition">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> Back
+                    </button>
+                    <span id="exercise-progress-indicator" class="text-sm font-bold text-slate-500">Exercise 1 of 10</span>
+                    <button onclick="nextExercise()" class="px-4 py-2 bg-amber-400 hover:bg-amber-500 text-white rounded-xl font-bold shadow-md transition font-fredoka">
+                        Next <i class="fa-solid fa-arrow-right ml-1 font-fredoka"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PANEL DE FELICITACIÓN FINAL (Sentences Congrats - Con feedback personalizado) -->
+            <div id="sentences-congrats-panel" class="hidden bg-white rounded-3xl p-8 border-8 border-amber-400 shadow-2xl max-w-xl mx-auto text-center relative animate-fade-in font-fredoka">
+                <div class="relative py-4 flex justify-center gap-3 text-6xl animate-bounce" id="congrats-emojis-container">
+                    <span>🍇</span><span>🍊</span><span>🍓</span><span>🍋</span>
+                </div>
+                
+                <h3 class="text-4xl font-black text-amber-600 uppercase mt-2" id="sentences-congrats-title">Sentence Builder Results! 🎉</h3>
+                
+                <!-- Tarjeta de calificación final -->
+                <div class="my-6 bg-amber-50 p-6 rounded-3xl border-4 border-dashed border-amber-300 max-w-xs mx-auto font-fredoka font-medium">
+                    <p class="text-xs font-black text-slate-400 uppercase tracking-widest">Your Score</p>
+                    <p class="text-5xl font-black text-amber-500 mt-2" id="sentences-final-score">10/10</p>
+                    <p class="text-sm font-bold text-emerald-600 mt-2 animate-pulse" id="sentences-final-comment">Perfect Score! 🏆</p>
+                </div>
+
+                <p class="text-lg text-slate-700 font-bold mb-6 max-w-md mx-auto leading-relaxed" id="sentences-congrats-desc">
+                    Great effort! You finished all 10 exercises. Keep practicing to improve! 🌟
+                </p>
+
+                <!-- Botones de navegación del panel final -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <button onclick="restartSentencesGame()" class="px-6 py-3 bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-lg rounded-2xl shadow-lg transition transform hover:scale-105 w-full sm:w-auto flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-rotate-left"></i> Play Again
+                    </button>
+                    <button onclick="switchTab('cards')" class="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-600 font-extrabold text-base rounded-2xl transition w-full sm:w-auto flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-clone"></i> Review Flashcards
+                    </button>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ================= PESTAÑA 3: PRONUNCIATION ================= -->
+        <section id="section-pronounce" class="tab-section hidden animate-fade-in font-fredoka">
+            
+            <!-- PANEL DE JUEGO ACTIVO -->
+            <div id="pronounce-game-panel" class="max-w-2xl mx-auto bg-white rounded-3xl border-4 border-blue-400 shadow-xl p-6 md:p-8 relative block">
+                <div class="text-center mb-6">
+                    <span class="text-4xl">🎙️</span>
+                    <h2 class="text-3xl font-extrabold text-blue-600 font-fredoka">Say the Word!</h2>
+                    <p class="text-slate-600 mt-1">Look at the image, tap the microphone, and pronounce its name!</p>
+                </div>
+
+                <!-- Tarjeta Interactiva (Imagen frontal limpia) -->
+                <div class="flex flex-col items-center justify-center my-6">
+                    <div class="perspective h-72 w-64">
+                        <div id="pronounce-card-inner" class="flip-card-inner relative w-full h-full text-center transition-transform duration-500 rounded-3xl border-4 border-blue-300 shadow-xl bg-white">
+                            
+                            <!-- LADO FRONTAL: SOLO EMOJI -->
+                            <div class="absolute inset-0 w-full h-full backface-hidden flex flex-col items-center justify-center p-4 rounded-2xl bg-white">
+                                <span class="absolute top-3 left-3 text-xs font-bold text-blue-500 bg-blue-100 px-3 py-1 rounded-full uppercase tracking-wider" id="pronounce-type-tag">Fruit</span>
+                                <div id="pronounce-emoji" class="text-9xl animate-pulse-slow font-fredoka">🍎</div>
+                                <p class="text-xs text-slate-400 font-semibold mt-4">How do you say this in English? 🤔</p>
+                            </div>
+                            
+                            <!-- LADO TRASERO: REVELA EL NOMBRE -->
+                            <div class="absolute inset-0 w-full h-full backface-hidden rotate-y-180 flex flex-col items-center justify-center p-4 bg-emerald-50 rounded-2xl border-4 border-emerald-400">
+                                <div class="text-5xl mb-2 font-fredoka" id="pronounce-emoji-back">🍎</div>
+                                <h3 class="text-4xl font-black text-emerald-600 leading-none font-fredoka" id="pronounce-english-word">Apple</h3>
+                                
+                                <div class="mt-6 bg-emerald-500 text-white font-extrabold px-6 py-2 rounded-full text-lg shadow-md animate-bounce font-fredoka">
+                                    ✨ Awesome! ✨
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controles del Micrófono -->
+                <div class="flex flex-col items-center justify-center gap-4 mt-8">
+                    <!-- Botón del Micrófono -->
+                    <button id="btn-mic" onclick="startSpeechRecognition()" class="w-20 h-20 bg-blue-500 hover:bg-blue-600 text-white rounded-full flex items-center justify-center shadow-lg transition duration-300 transform hover:scale-105">
+                        <i class="fa-solid fa-microphone text-3.5xl"></i>
+                    </button>
+                    <p id="mic-status-text" class="text-sm font-bold text-slate-500 uppercase tracking-wider font-fredoka">Tap the microphone to speak</p>
+                    
+                    <!-- Feedback de Voz -->
+                    <div id="heard-speech-box" class="hidden bg-slate-100 border border-slate-200 rounded-xl px-4 py-2 text-center text-sm font-semibold max-w-xs">
+                        We heard: <span id="heard-speech-text" class="text-blue-600 font-bold">...</span>
+                    </div>
+
+                    <!-- Botón didáctico de Revelación -->
+                    <button onclick="revealPronunciationAnswer()" class="text-xs text-slate-400 hover:text-slate-600 bg-slate-100 hover:bg-slate-200 px-4 py-2 rounded-full border border-slate-200 font-medium transition mt-2">
+                        💡 Reveal
+                    </button>
+                </div>
+
+                <!-- Navegación de Pronunciación -->
+                <div class="flex justify-between items-center mt-8 border-t border-slate-100 pt-4">
+                    <button onclick="prevPronounceCard()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl font-bold text-slate-600 transition">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> Back
+                    </button>
+                    <span id="pronounce-progress-indicator" class="text-sm font-bold text-slate-500">Card 1 of 20</span>
+                    <button id="btn-next-pronounce" onclick="nextPronounceCard()" class="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-bold shadow-md transition font-fredoka">
+                        Next <i class="fa-solid fa-arrow-right ml-1 font-fredoka"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PANEL DE FELICITACIONES FINAL -->
+            <div id="pronounce-congrats-panel" class="max-w-2xl mx-auto bg-white rounded-3xl p-8 text-center relative hidden animate-fade-in border-4 border-emerald-400 shadow-xl font-fredoka">
+                <div class="relative py-6 flex justify-center gap-3 text-6xl animate-bounce">
+                    <span>🍓</span><span>🍇</span><span>🍊</span><span>🥕</span><span>🥦</span><span>🌽</span>
+                </div>
+                
+                <h2 class="text-4xl font-black text-emerald-600 tracking-tight mt-4">Good job! 🎉</h2>
+                
+                <p class="text-xl text-slate-700 font-bold mt-4 max-w-lg mx-auto leading-relaxed">
+                    Now you know how to pronounce each fruit and vegetable! Keep going! 🌟
+                </p>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8">
+                    <button onclick="restartPronunciationSection()" class="px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-lg rounded-2xl shadow-lg transition transform hover:scale-105 w-full sm:w-auto">
+                        <i class="fa-solid fa-rotate-left mr-2"></i> Practice Again
+                    </button>
+                    <button onclick="switchTab('cards')" class="px-6 py-3 bg-blue-500 hover:bg-blue-600 text-white font-extrabold text-lg rounded-2xl shadow-lg transition transform hover:scale-105 w-full sm:w-auto">
+                        <i class="fa-solid fa-clone mr-2"></i> Review Flashcards
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Modal de Victoria del Vocabulario Completo -->
+    <div id="completion-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-3xl p-8 max-w-md text-center shadow-2xl border-4 border-emerald-400 animate-bounce-short">
+            <span class="text-6xl">🏆</span>
+            <h3 class="text-2xl font-extrabold text-emerald-600 mt-4">Excellent Job!</h3>
+            <p class="text-slate-600 mt-2">You have explored and learned all the fruits and vegetables. You are ready to speak like a pro!</p>
+            <button onclick="closeCompletionModal()" class="mt-6 px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold rounded-2xl shadow-md transition w-full">
+                Keep Practicing!
+            </button>
+        </div>
+    </div>
+
+    <!-- Script de lógica de la aplicación -->
+    <script>
+        // --- BASE DE DATOS DE VOCABULARIO EN INGLÉS CON EXACTAMENTE 20 ELEMENTOS (10 FRUTAS Y 10 VEGETALES) ---
+        const vocabulary = [
+            // FRUTAS (10 en total, Pear cambiada por Blueberry)
+            { id: 'apple', english: 'Apple', spanish: 'Manzana', emoji: '🍎', type: 'fruit', phonetic: 'AP-uhl', sentence: 'An apple a day keeps the doctor away!' },
+            { id: 'banana', english: 'Banana', spanish: 'Plátano', emoji: '🍌', type: 'fruit', phonetic: 'buh-NAN-uh', sentence: 'Bananas are sweet and yellow.' },
+            { id: 'strawberry', english: 'Strawberry', spanish: 'Fresa', emoji: '🍓', type: 'fruit', phonetic: 'STRAW-ber-ree', sentence: 'I like strawberry ice cream!' },
+            { id: 'orange', english: 'Orange', spanish: 'Naranja', emoji: '🍊', type: 'fruit', phonetic: 'OR-inj', sentence: 'Orange juice is full of Vitamin C.' },
+            { id: 'watermelon', english: 'Watermelon', spanish: 'Sandía', emoji: '🍉', type: 'fruit', phonetic: 'WAH-ter-mel-uhn', sentence: 'Watermelon is great in summer!' },
+            { id: 'grapes', english: 'Grapes', spanish: 'Uvas', emoji: '🍇', type: 'fruit', phonetic: 'greyps', sentence: 'Grapes can be green or purple.' },
+            { id: 'pineapple', english: 'Pineapple', spanish: 'Piña', emoji: '🍍', type: 'fruit', phonetic: 'PAHYN-ap-uhl', sentence: 'Pineapples are tropical and spiky!' },
+            { id: 'mango', english: 'Mango', spanish: 'Mango', emoji: '🥭', type: 'fruit', phonetic: 'MANG-goh', sentence: 'Mangoes are juicy and orange.' },
+            { id: 'blueberry', english: 'Blueberry', spanish: 'Arándano', emoji: '🫐', type: 'fruit', phonetic: 'BLOO-ber-ee', sentence: 'Blueberries are small, round and sweet.' },
+            { id: 'lemon', english: 'Lemon', spanish: 'Limón', emoji: '🍋', type: 'fruit', phonetic: 'LEM-uhn', sentence: 'Lemons are yellow and very sour.' },
+            
+            // VEGETALES (10 en total)
+            { id: 'carrot', english: 'Carrot', spanish: 'Zanahoria', emoji: '🥕', type: 'vegetable', phonetic: 'KAIR-uht', sentence: 'Bunnies love to eat crunchy carrots.' },
+            { id: 'potato', english: 'Potato', spanish: 'Papa', emoji: '🥔', type: 'vegetable', phonetic: 'puh-TEY-toh', sentence: 'French fries are made of potatoes.' },
+            { id: 'tomato', english: 'Tomato', spanish: 'Tomate', emoji: '🍅', type: 'vegetable', phonetic: 'tuh-MEY-toh', sentence: 'We use tomatoes to make pizza sauce.' },
+            { id: 'broccoli', english: 'Broccoli', spanish: 'Brócoli', emoji: '🥦', type: 'vegetable', phonetic: 'BROK-uh-lee', sentence: 'Broccoli looks like a little green tree.' },
+            { id: 'corn', english: 'Corn', spanish: 'Maíz', emoji: '🌽', type: 'vegetable', phonetic: 'kawrn', sentence: 'Sweet corn is delicious with butter.' },
+            { id: 'cucumber', english: 'Cucumber', spanish: 'Pepino', emoji: '🥒', type: 'vegetable', phonetic: 'KYOO-kuhm-ber', sentence: 'Cucumbers are very fresh and watery.' },
+            { id: 'onion', english: 'Onion', spanish: 'Cebolla', emoji: '🧅', type: 'vegetable', phonetic: 'UHN-yuhn', sentence: 'Onions can make you cry when you chop them.' },
+            { id: 'lettuce', english: 'Lettuce', spanish: 'Lechuga', emoji: '🥬', type: 'vegetable', phonetic: 'LET-is', sentence: 'Lettuce is green and perfect for fresh salads.' },
+            { id: 'garlic', english: 'Garlic', spanish: 'Ajo', emoji: '🧄', type: 'vegetable', phonetic: 'GAHR-lik', sentence: 'Garlic smells strong and adds great flavor.' },
+            { id: 'mushroom', english: 'Mushroom', spanish: 'Champiñón', emoji: '🍄', type: 'vegetable', phonetic: 'MUHSH-room', sentence: 'Mushrooms grow under trees in damp forest soil.' }
+        ];
+
+        // --- 10 EJERCICIOS CON 4 OPCIONES Y 1 CORRECTA (Nivel A1) ---
+        const exercises = [
+            {
+                id: 1,
+                tip: "How do you say what your favorite fruit is?",
+                part1: "My favorite fruit is",
+                part2: ".",
+                options: [
+                    { text: 'strawberry 🍓', correct: true, feedback: 'Excellent! Strawberries are sweet and red.' },
+                    { text: 'broccoli 🥦', correct: false, feedback: 'Not quite! Broccoli is a vegetable.' },
+                    { text: 'potato 🥔', correct: false, feedback: 'Close but potatoes are root vegetables.' },
+                    { text: 'cucumber 🥒', correct: false, feedback: 'Oops! Cucumber is a refreshing vegetable.' }
+                ]
+            },
+            {
+                id: 2,
+                tip: "Think carefully! What is green and looks like a tree?",
+                part1: "I do not like",
+                part2: "because it is green and looks like a tiny tree.",
+                options: [
+                    { text: 'broccoli 🥦', correct: true, feedback: 'Smart thinking! Broccoli looks exactly like a small green tree.' },
+                    { text: 'watermelon 🍉', correct: false, feedback: 'Watermelons are big, round, and red inside!' },
+                    { text: 'banana 🍌', correct: false, feedback: 'Bananas are long, yellow, and do not look like trees.' },
+                    { text: 'orange 🍊', correct: false, feedback: 'Oranges are round, orange, and citrusy.' }
+                ]
+            },
+            {
+                id: 3,
+                tip: "How do you ask a friend about their favorite group of healthy greens?",
+                part1: "What is your favorite",
+                part2: "?",
+                options: [
+                    { text: 'vegetable 🥕', correct: true, feedback: 'Exactly! Let\'s ask them about their favorite vegetable.' },
+                    { text: 'apple 🍎', correct: false, feedback: 'That would ask about their favorite apple. A bit too specific!' },
+                    { text: 'yellow 💛', correct: false, feedback: 'Yellow is a color, not a food group.' },
+                    { text: 'sweet 🍬', correct: false, feedback: 'Sweet is a flavor, we want to ask about healthy vegetables!' }
+                ]
+            },
+            {
+                id: 4,
+                tip: "Complete the famous healthy proverb!",
+                part1: "An apple a day keeps the",
+                part2: "away!",
+                options: [
+                    { text: 'doctor 🩺', correct: true, feedback: 'Perfect! Eating apples keeps the doctor away.' },
+                    { text: 'monkey 🐵', correct: false, feedback: 'No, monkeys actually love apples and bananas!' },
+                    { text: 'banana 🍌', correct: false, feedback: 'Keep a banana away? No, we love bananas!' },
+                    { text: 'dentist 🦷', correct: false, feedback: 'Almost! But the official saying refers to the doctor.' }
+                ]
+            },
+            {
+                id: 5,
+                tip: "What sweet yellow fruit do monkeys love to climb trees for?",
+                part1: "Monkeys love eating sweet",
+                part2: "in the jungle.",
+                options: [
+                    { text: 'bananas 🍌', correct: true, feedback: 'Awesome! Monkeys absolutely love yellow bananas.' },
+                    { text: 'cucumbers 🥒', correct: false, feedback: 'Cucumbers are watery and savory, not monkey favorites.' },
+                    { text: 'potatoes 🥔', correct: false, feedback: 'Potatoes grow underground. Monkeys prefer tree fruits!' },
+                    { text: 'broccoli 🥦', correct: false, feedback: 'Broccoli is a green vegetable. Bananas are the sweet answer!' }
+                ]
+            },
+            {
+                id: 6,
+                tip: "Find the giant, red summer fruit that has tiny black seeds!",
+                part1: "In the hot summer, I love eating cold",
+                part2: ".",
+                options: [
+                    { text: 'watermelon 🍉', correct: true, feedback: 'Yum! Watermelon is big, red, watery, and super refreshing.' },
+                    { text: 'potato 🥔', correct: false, feedback: 'Potatoes are for cooking, not a fresh raw summer fruit.' },
+                    { text: 'corn 🌽', correct: false, feedback: 'Sweet corn is great, but watermelon is the classic summer fruit.' },
+                    { text: 'cucumber 🥒', correct: false, feedback: 'Cucumber is cool, but it is a green vegetable, not a big red fruit.' }
+                ]
+            },
+            {
+                id: 7,
+                tip: "Which crunchy orange vegetable is a rabbit's favorite snack?",
+                part1: "Bunnies love to munch on crunchy",
+                part2: ".",
+                options: [
+                    { text: 'carrots 🥕', correct: true, feedback: 'Yes! Carrots are orange, crunchy, and rabbits adore them.' },
+                    { text: 'grapes 🍇', correct: false, feedback: 'Grapes are small and purple/green, not crunchy rabbit snacks.' },
+                    { text: 'apples 🍎', correct: false, feedback: 'Apples are fruits. Bunnies prefer orange carrots!' },
+                    { text: 'strawberries 🍓', correct: false, feedback: 'Strawberries are sweet berries, not crunchy root vegetables.' }
+                ]
+            },
+            {
+                id: 9,
+                tip: "What red, round crop is used to make pizza and pasta sauce?",
+                part1: "Pizza sauce is made with juicy red",
+                part2: ".",
+                options: [
+                    { text: 'tomatoes 🍅', correct: true, feedback: 'Perfect! Tomatoes are the key ingredient for delicious red sauce.' },
+                    { text: 'cucumbers 🥒', correct: false, feedback: 'No, cucumber sauce would taste very different on a pizza!' },
+                    { text: 'bananas 🍌', correct: false, feedback: 'Bananas are sweet and yellow, not savory for pizza sauce.' },
+                    { text: 'grapes 🍇', correct: false, feedback: 'Grapes make juice, but tomatoes make the perfect pizza sauce.' }
+                ]
+            },
+            {
+                id: 8,
+                tip: "Let's make some French fries! What do we need to slice?",
+                part1: "French fries are made of crispy fried",
+                part2: ".",
+                options: [
+                    { text: 'potatoes 🥔', correct: true, feedback: 'Spot on! Potatoes are sliced up to make delicious French fries.' },
+                    { text: 'bananas 🍌', correct: false, feedback: 'Fried bananas are sweet, but they are not French fries!' },
+                    { text: 'tomatoes 🍅', correct: false, feedback: 'Tomatoes are too soft and watery to make crispy fries.' },
+                    { text: 'oranges 🍊', correct: false, feedback: 'Oranges are sweet citrus fruits. But potatoes make the fries!' }
+                ]
+            },
+            {
+                id: 10,
+                tip: "What are the tiny, sweet purple or green spheres that come in a bunch?",
+                part1: "I like to share a sweet bunch of",
+                part2: "with my friends.",
+                options: [
+                    { text: 'grapes 🍇', correct: true, feedback: 'Great! Grapes grow in sweet bunches, perfect for sharing.' },
+                    { text: 'corn 🌽', correct: false, feedback: 'Corn is a single cob of grains, not tiny sweet purple spheres.' },
+                    { text: 'potatoes 🥔', correct: false, feedback: 'Potatoes are large, brown, and dirty. Grapes are sweet!' },
+                    { text: 'broccoli 🥦', correct: false, feedback: 'Broccoli is savory and green, grapes are the sweet small snack!' }
+                ]
+            }
+        ];
+
+        // --- ESTADOS INTERNOS DE REPRODUCCIÓN Y SISTEMA ---
+        let masteredVocabulary = JSON.parse(localStorage.getItem('masteredVocab')) || [];
+        let currentExerciseIndex = 0;
+        let currentPronounceIndex = 0;
+        let isListening = false;
+        let recognition = null;
+        let ttsTimeoutId = null;
+        let femaleVoice = null; // Guardar la voz femenina seleccionada globalmente para evitar fallbacks masculinos
+        let currentAccent = 'US'; // 'US' (American) o 'GB' (British) - 'US' por defecto
+
+        // Variables de puntuación para el Sentence Builder
+        let sentencesFirstTry = true;
+        let sentencesScore = 0;
+        let sentencesCompleted = Array(10).fill(false); // Para prevenir doble puntaje si cliquean varias veces el correcto
+        let userAnswers = Array(10).fill(null); // Respuestas seleccionadas guardadas por ejercicio
+
+        // Estados de la música procedimental
+        let musicEnabled = true; // Estado mute/unmute
+        let musicPlaying = false;
+        let musicInterval = null;
+        let musicGainNode = null;
+        const chords = [
+            [261.63, 329.63, 392.00, 523.25], // C Major (C4, E4, G4, C5)
+            [220.00, 261.63, 329.63, 440.00], // A minor (A3, C4, E4, A4)
+            [174.61, 220.00, 261.63, 349.23], // F Major (F3, A3, C4, F4)
+            [196.00, 246.94, 293.66, 392.00]  // G Major (G3, B3, d4, G4)
+        ];
+
+        // Registro de qué pestañas ya reprodujeron su respectivo comando de voz introductorio
+        let spokenTabs = {
+            cards: false,
+            sentences: false,
+            pronounce: false
+        };
+
+        // --- INICIALIZACIÓN ---
+        window.onload = function() {
+            generateBackgroundSilhouettes(); // Generar siluetas translúcidas decorativas en el fondo
+            renderFlashcards();
+            updateOverallProgress();
+            loadExercise(0);
+            loadPronounceCard(0);
+            initSpeechRecognition();
+
+            // Cargar de inmediato la voz femenina tierno-paciente asíncronamente
+            loadFemaleVoice();
+
+            // Registrar de nuevo por si el catálogo de voces de SpeechSynthesis tarda en cargar
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.onvoiceschanged = function() {
+                    loadFemaleVoice();
+                };
+            }
+
+            // Iniciar la música procedimental en la primera interacción o clic
+            document.body.addEventListener('click', () => {
+                const ctx = getAudioContext();
+                if (ctx.state === 'suspended') {
+                    ctx.resume();
+                }
+                initBackgroundMusic();
+            }, { once: true });
+
+            // Ejecutar la instrucción del primer apartado (Flashcards) tras 3 segundos
+            scheduleVoiceInstruction('cards');
+        }
+
+        // --- SISTEMA DE INTERCAMBIO DE ACENTO (AMERICANO / BRITÁNICO EN 3D FLIP) ---
+        function toggleAccent() {
+            currentAccent = currentAccent === 'US' ? 'GB' : 'US';
+            loadFemaleVoice();
+            
+            // Actualizar clase flipped para activar el giro en 3D
+            const cardInner = document.getElementById('accent-card-inner');
+            if (cardInner) {
+                if (currentAccent === 'GB') {
+                    cardInner.classList.add('flipped');
+                } else {
+                    cardInner.classList.remove('flipped');
+                }
+            }
+
+            // Actualizar acento en el motor de dictado si está activo
+            if (recognition) {
+                recognition.lang = currentAccent === 'US' ? 'en-US' : 'en-GB';
+            }
+
+            // Locución de confirmación inmediata y muy tierna
+            setTimeout(() => {
+                const confirmationText = currentAccent === 'US' 
+                    ? "Accent changed to American English! Let's play!" 
+                    : "Accent changed to British English! Let's play!";
+                speakText(confirmationText);
+            }, 100);
+        }
+
+        // --- GENERADOR DINÁMICO DE SILUETAS DE FONDO ---
+        function generateBackgroundSilhouettes() {
+            const container = document.getElementById('background-silhouettes');
+            if (!container) return;
+            container.innerHTML = '';
+            
+            const symbols = ['🍎', '🍌', '🍓', '🍊', '🍉', '🍇', '🍍', '🥭', '🫐', '🍋', '🥕', '🥔', '🍅', '🥦', '🌽', '🥒', '🧅', '🥬', '🧄', '🍄', '🫑'];
+            const count = 25; 
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('div');
+                el.className = "absolute select-none pointer-events-none";
+                el.innerText = symbols[Math.floor(Math.random() * symbols.length)];
+                
+                const x = Math.random() * 100;
+                const y = Math.random() * 100;
+                
+                const size = Math.random() * 2.3 + 2.2; 
+                const rotation = Math.random() * 360;
+                
+                el.style.left = `${x}%`;
+                el.style.top = `${y}%`;
+                el.style.fontSize = `${size}rem`;
+                el.style.transform = `rotate(${rotation}deg)`;
+                el.style.opacity = "0.06"; 
+                el.style.filter = "grayscale(100%) brightness(0.9)";
+                
+                container.appendChild(el);
+            }
+        }
+
+        // --- CARGAR DE MANERA ASÍNCRONA LA VOZ FEMENINA PACIENTE Y TIERNA ---
+        function loadFemaleVoice() {
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices();
+            if (voices.length === 0) return;
+
+            const langPrefix = currentAccent === 'US' ? 'en-US' : 'en-GB';
+
+            // Filtrados específicos de nombres de voces premium femeninas
+            const usVoices = ['Google US English', 'Microsoft Aria Online', 'Microsoft Zira', 'Samantha', 'Susan'];
+            const gbVoices = ['Google UK English Female', 'Microsoft Libby Online', 'Microsoft Hazel', 'Microsoft Susan', 'Hazel', 'Google UK English'];
+
+            const targetNames = currentAccent === 'US' ? usVoices : gbVoices;
+            let foundVoice = null;
+            
+            // Buscar coincidencias de voces de alta calidad
+            for (let name of targetNames) {
+                foundVoice = voices.find(v => v.name.includes(name) && v.lang.toLowerCase().replace('_', '-').startsWith(langPrefix.toLowerCase()));
+                if (foundVoice) break;
+            }
+
+            // Fallback secundario de voz de mujer en el idioma/acento correspondiente
+            if (!foundVoice) {
+                foundVoice = voices.find(v => v.lang.toLowerCase().replace('_', '-').startsWith(langPrefix.toLowerCase()) && (
+                    v.name.toLowerCase().includes('female') || 
+                    v.name.toLowerCase().includes('girl') || 
+                    v.name.toLowerCase().includes('zira') || 
+                    v.name.toLowerCase().includes('samantha') || 
+                    v.name.toLowerCase().includes('susan') || 
+                    v.name.toLowerCase().includes('aria') ||
+                    v.name.toLowerCase().includes('libby') ||
+                    v.name.toLowerCase().includes('hazel')
+                ));
+            }
+
+            // Fallback final
+            if (!foundVoice) {
+                foundVoice = voices.find(v => v.lang.toLowerCase().replace('_', '-').startsWith(langPrefix.toLowerCase()));
+            }
+
+            if (foundVoice) {
+                femaleVoice = foundVoice;
+            }
+        }
+
+        // --- CONTROLADORES DE LA MÚSICA DE FONDO (WEB AUDIO API SINTETIZADOR) ---
+        function initBackgroundMusic() {
+            if (musicPlaying) return;
+            try {
+                const ctx = getAudioContext();
+                if (ctx.state === 'suspended') {
+                    ctx.resume();
+                }
+                musicGainNode = ctx.createGain();
+                musicGainNode.gain.setValueAtTime(0, ctx.currentTime);
+                musicGainNode.connect(ctx.destination);
+                
+                let step = 0;
+                musicInterval = setInterval(() => {
+                    if (!musicEnabled) return;
+                    
+                    const internalCtx = getAudioContext();
+                    const now = internalCtx.currentTime;
+                    
+                    const chordIndex = Math.floor(step / 4) % chords.length;
+                    const chord = chords[chordIndex];
+                    const noteFreq = chord[step % chord.length];
+                    
+                    const osc = internalCtx.createOscillator();
+                    const noteGain = internalCtx.createGain();
+                    
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(noteFreq, now);
+                    
+                    noteGain.gain.setValueAtTime(0, now);
+                    noteGain.gain.linearRampToValueAtTime(0.04, now + 0.1); 
+                    noteGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
+                    
+                    const filter = internalCtx.createBiquadFilter();
+                    filter.type = 'lowpass';
+                    filter.frequency.setValueAtTime(600, now);
+                    
+                    osc.connect(noteGain);
+                    noteGain.connect(filter);
+                    filter.connect(musicGainNode);
+                    
+                    osc.start(now);
+                    osc.stop(now + 1.4);
+                    
+                    step++;
+                }, 400);
+                
+                musicPlaying = true;
+                
+                const activeTab = document.querySelector('.tab-btn.bg-emerald-500');
+                const isTab1Or2 = activeTab && (activeTab.id === 'btn-tab-cards' || activeTab.id === 'btn-tab-sentences');
+                if (isTab1Or2 && musicEnabled) {
+                    musicGainNode.gain.linearRampToValueAtTime(0.2, ctx.currentTime + 1.5);
+                }
+            } catch (e) {
+                console.warn("Could not initialize synthesizer context:", e);
+            }
+        }
+
+        function fadeMusicIn() {
+            const ctx = getAudioContext();
+            if (ctx.state === 'suspended') {
+                ctx.resume();
+            }
+            if (!musicPlaying) {
+                initBackgroundMusic();
+            }
+            if (musicGainNode && musicEnabled) {
+                const now = ctx.currentTime;
+                musicGainNode.gain.cancelScheduledValues(now);
+                musicGainNode.gain.setValueAtTime(musicGainNode.gain.value, now);
+                musicGainNode.gain.linearRampToValueAtTime(0.2, now + 1.5);
+            }
+        }
+
+        function fadeMusicOut() {
+            if (musicGainNode) {
+                const ctx = getAudioContext();
+                const now = ctx.currentTime;
+                musicGainNode.gain.cancelScheduledValues(now);
+                musicGainNode.gain.setValueAtTime(musicGainNode.gain.value, now);
+                musicGainNode.gain.linearRampToValueAtTime(0, now + 1.5);
+            }
+        }
+
+        function toggleBackgroundMusic() {
+            musicEnabled = !musicEnabled;
+            const icon = document.querySelector('#btn-toggle-music i');
+            const btn = document.getElementById('btn-toggle-music');
+            
+            if (musicEnabled) {
+                if (icon) icon.className = "fa-solid fa-music";
+                if (btn) btn.className = "w-10 h-10 bg-emerald-50 hover:bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center shadow-sm border border-emerald-200 transition active:scale-95";
+                
+                const activeTab = document.querySelector('.tab-btn.bg-emerald-500');
+                const isTab1Or2 = activeTab && (activeTab.id === 'btn-tab-cards' || activeTab.id === 'btn-tab-sentences');
+                if (isTab1Or2) {
+                    fadeMusicIn();
+                }
+            } else {
+                if (icon) icon.className = "fa-solid fa-volume-xmark text-rose-500";
+                if (btn) btn.className = "w-10 h-10 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-full flex items-center justify-center shadow-sm border border-rose-200 transition active:scale-95";
+                fadeMusicOut();
+            }
+        }
+
+        // --- MANEJO DE LA REPRODUCCIÓN RETARDADA DE VOZ ---
+        function scheduleVoiceInstruction(tabId) {
+            if (ttsTimeoutId) {
+                clearTimeout(ttsTimeoutId);
+                ttsTimeoutId = null;
+            }
+
+            if (spokenTabs[tabId]) return;
+
+            ttsTimeoutId = setTimeout(() => {
+                let instructionText = "";
+                if (tabId === 'cards') {
+                    instructionText = "Let's learn some new vocabulary! Click on any card to flip it.";
+                } else if (tabId === 'sentences') {
+                    instructionText = "Let's build some sentences! Complete the blanks by choosing the correct option.";
+                } else if (tabId === 'pronounce') {
+                    instructionText = "Time to practice your pronunciation! Tap the microphone and say the word.";
+                }
+
+                speakText(instructionText);
+                spokenTabs[tabId] = true;
+            }, 3000);
+        }
+
+        // --- CAMBIAR DE PESTAÑA (TABS) ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-section').forEach(section => {
+                section.classList.add('hidden');
+                section.classList.remove('block');
+            });
+            document.getElementById(`section-${tabId}`).classList.remove('hidden');
+            document.getElementById(`section-${tabId}`).classList.add('block');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-emerald-500', 'text-white', 'shadow-md');
+                btn.classList.add('text-emerald-600', 'hover:bg-emerald-50');
+            });
+            const activeBtn = document.getElementById(`btn-tab-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.remove('text-emerald-600', 'hover:bg-emerald-50');
+                activeBtn.classList.add('bg-emerald-500', 'text-white', 'shadow-md');
+            }
+
+            if (tabId !== 'pronounce' && isListening) {
+                stopSpeechRecognition();
+            }
+
+            if (tabId === 'cards' || tabId === 'sentences') {
+                fadeMusicIn();
+            } else if (tabId === 'pronounce') {
+                fadeMusicOut();
+            }
+
+            scheduleVoiceInstruction(tabId);
+        }
+
+        // --- SÍNTESIS DE VOZ (TEXT TO SPEECH) CON GARANTÍA DE VOZ FEMENINA SÚPER TIERNA ---
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Cancelar locuciones previas
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = currentAccent === 'US' ? 'en-US' : 'en-GB';
+                
+                // VELOCIDAD DE HABLA NORMALIZADA A 0.95 para que se entiendan perfectamente los acentos y tonos
+                utterance.rate = 0.95; 
+                utterance.pitch = 1.15; // Tono dulce pero con máxima claridad
+
+                if (!femaleVoice) {
+                    loadFemaleVoice();
+                }
+
+                if (femaleVoice) {
+                    utterance.voice = femaleVoice;
+                }
+
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // --- SECCIÓN: FLASHCARDS LÓGICA ---
+        function renderFlashcards() {
+            const grid = document.getElementById('flashcards-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            vocabulary.forEach(item => {
+                const isMastered = masteredVocabulary.includes(item.id);
+                const categoryColor = item.type === 'fruit' ? 'border-rose-200' : 'border-amber-200';
+                const tagColor = item.type === 'fruit' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800';
+
+                const cardHTML = `
+                    <div class="perspective h-64 w-full cursor-pointer flashcard-item" data-category="${item.type}">
+                        <div id="card-inner-${item.id}" onclick="flipCard('${item.id}')" class="flip-card-inner relative w-full h-full text-center transition-transform duration-500 rounded-3xl border-4 ${categoryColor} shadow-lg bg-white">
+                            
+                            <!-- CARA FRONTAL: SOLO EMOJI -->
+                            <div class="absolute inset-0 w-full h-full backface-hidden flex flex-col items-center justify-between p-4 rounded-2xl">
+                                <span class="self-end px-2 py-0.5 rounded-full text-[10px] font-bold ${tagColor} uppercase tracking-wider">${item.type === 'fruit' ? '🍓 Fruit' : '🥕 Veggie'}</span>
+                                <div class="text-6xl my-auto animate-pulse-slow">${item.emoji}</div>
+                                <div class="text-xs text-slate-400 font-semibold mb-2 flex items-center gap-1">
+                                    <span>Click to flip!</span> <i class="fa-solid fa-rotate"></i>
+                                </div>
+                            </div>
+                            
+                            <!-- CARA TRASERA: INFORMACIÓN EN INGLÉS -->
+                            <div class="absolute inset-0 w-full h-full backface-hidden rotate-y-180 flex flex-col items-center justify-between p-4 bg-emerald-50 rounded-2xl overflow-hidden">
+                                
+                                <button onclick="event.stopPropagation(); speakText('${item.english}')" class="absolute top-2 right-2 text-emerald-500 hover:text-emerald-700 bg-white shadow p-2 rounded-full border border-emerald-200 transition transform hover:scale-110" title="Listen pronunciation">
+                                    <i class="fa-solid fa-volume-high"></i>
+                                </button>
+
+                                <div class="mt-4 text-center">
+                                    <span class="text-3xl">${item.emoji}</span>
+                                    <h3 class="text-2xl font-black text-slate-800 tracking-tight leading-none mt-1">${item.english}</h3>
+                                </div>
+
+                                <div class="bg-white/80 border border-emerald-100 p-2 rounded-xl text-center w-full max-w-[160px] mx-auto">
+                                    <p class="text-[10px] font-bold text-emerald-700 uppercase leading-none mb-1">Example:</p>
+                                    <p class="text-[11px] font-bold text-slate-700 leading-tight">${item.sentence}</p>
+                                    <button onclick="event.stopPropagation(); speakText('${item.sentence}')" class="text-[10px] text-blue-500 hover:underline mt-1 block mx-auto">
+                                        🔊 Listen sentence
+                                    </button>
+                                </div>
+
+                                <button onclick="event.stopPropagation(); toggleMastered('${item.id}')" id="master-btn-${item.id}" class="w-full py-1.5 rounded-xl font-bold text-xs transition duration-200 ${isMastered ? 'bg-emerald-500 text-white' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
+                                    ${isMastered ? '<i class="fa-solid fa-circle-check"></i> Learned!' : 'Mark Learned'}
+                                </button>
+                            </div>
+
+                        </div>
+                    </div>
+                `;
+                grid.innerHTML += cardHTML;
+            });
+        }
+
+        function flipCard(id) {
+            const inner = document.getElementById(`card-inner-${id}`);
+            if (inner) inner.classList.toggle('flipped');
+        }
+
+        function toggleMastered(id) {
+            const index = masteredVocabulary.indexOf(id);
+            if (index > -1) {
+                masteredVocabulary.splice(index, 1);
+            } else {
+                masteredVocabulary.push(id);
+                triggerSuccessSound();
+                createConfettiAtElement(document.getElementById(`master-btn-${id}`));
+            }
+            localStorage.setItem('masteredVocab', JSON.stringify(masteredVocabulary));
+            
+            updateOverallProgress();
+            
+            const btn = document.getElementById(`master-btn-${id}`);
+            if (btn) {
+                if (masteredVocabulary.includes(id)) {
+                    btn.className = "w-full py-1.5 rounded-xl font-bold text-xs transition duration-200 bg-emerald-500 text-white";
+                    btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> Learned!';
+                } else {
+                    btn.className = "w-full py-1.5 rounded-xl font-bold text-xs transition duration-200 bg-slate-200 text-slate-600 hover:bg-slate-300";
+                    btn.innerHTML = 'Mark Learned';
+                }
+            }
+
+            if (masteredVocabulary.length === vocabulary.length) {
+                setTimeout(() => {
+                    const modal = document.getElementById('completion-modal');
+                    if (modal) modal.classList.remove('hidden');
+                    triggerConfettiRain();
+                }, 400);
+            }
+        }
+
+        function filterCategory(category) {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = btn.id === `filter-${category}` 
+                    ? `filter-btn px-5 py-2 rounded-full font-bold text-sm border-2 ${getFilterColorClass(category)} text-white shadow`
+                    : `filter-btn px-5 py-2 rounded-full font-bold text-sm border-2 ${getFilterBorderColorClass(btn.id.replace('filter-', ''))} bg-white ${getFilterTextColorClass(btn.id.replace('filter-', ''))}`;
+            });
+
+            const items = document.querySelectorAll('.flashcard-item');
+            items.forEach(item => {
+                if (category === 'all' || item.getAttribute('data-category') === category) {
+                    item.style.display = 'block';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        function getFilterColorClass(cat) {
+            if (cat === 'all') return 'bg-emerald-400 border-emerald-400';
+            if (cat === 'fruit') return 'bg-rose-500 border-rose-500';
+            return 'bg-amber-500 border-amber-500';
+        }
+        function getFilterBorderColorClass(cat) {
+            if (cat === 'all') return 'border-emerald-300';
+            if (cat === 'fruit') return 'border-rose-300';
+            return 'border-amber-400';
+        }
+        function getFilterTextColorClass(cat) {
+            if (cat === 'all') return 'text-emerald-700 hover:bg-emerald-50';
+            if (cat === 'fruit') return 'text-rose-600 hover:bg-rose-50';
+            return 'text-amber-700 hover:bg-amber-50';
+        }
+
+        function updateOverallProgress() {
+            const percentage = (masteredVocabulary.length / vocabulary.length) * 100;
+            const bar = document.getElementById('overall-progress-bar');
+            const text = document.getElementById('overall-progress-text');
+            if (bar) bar.style.width = `${percentage}%`;
+            if (text) text.innerText = `${masteredVocabulary.length}/${vocabulary.length} Learned`;
+        }
+
+        function closeCompletionModal() {
+            const modal = document.getElementById('completion-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+
+        // --- LÓGICA DE LA PESTAÑA 2: SENTENCE BUILDER ---
+        function loadExercise(index) {
+            const activeContent = document.getElementById('sentences-game-content');
+            if (activeContent) activeContent.classList.remove('hidden');
+            const congratsPanel = document.getElementById('sentences-congrats-panel');
+            if (congratsPanel) congratsPanel.classList.add('hidden');
+
+            sentencesFirstTry = true; 
+
+            const exercise = exercises[index];
+            const tip = document.getElementById('exercise-tip');
+            if (tip) tip.innerText = exercise.tip;
+            const part1 = document.getElementById('sentence-part-1');
+            if (part1) part1.innerText = exercise.part1;
+            const part2 = document.getElementById('sentence-part-2');
+            if (part2) part2.innerText = exercise.part2;
+            const progress = document.getElementById('exercise-progress-indicator');
+            if (progress) progress.innerText = `Exercise ${index + 1} of ${exercises.length}`;
+
+            const savedAnswer = userAnswers[index];
+            const dropZone = document.getElementById('drop-zone');
+            const feedbackEl = document.getElementById('exercise-feedback');
+
+            if (savedAnswer) {
+                if (dropZone) {
+                    dropZone.innerText = savedAnswer.text;
+                    if (savedAnswer.correct) {
+                        dropZone.className = 'border-2 border-emerald-400 min-w-[120px] h-10 px-4 text-center text-emerald-600 font-extrabold flex items-center justify-center bg-emerald-50 rounded-md shadow-sm';
+                        if (feedbackEl) {
+                            feedbackEl.className = 'mt-4 p-4 rounded-xl text-center font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+                            feedbackEl.innerHTML = `🎉 ${savedAnswer.feedback}`;
+                        }
+                    } else {
+                        dropZone.className = 'border-2 border-rose-400 min-w-[120px] h-10 px-4 text-center text-rose-600 font-extrabold flex items-center justify-center bg-rose-50 rounded-md shadow-sm';
+                        if (feedbackEl) {
+                            feedbackEl.className = 'mt-4 p-4 rounded-xl text-center font-bold bg-rose-100 text-rose-800 border border-rose-300';
+                            feedbackEl.innerHTML = `🧐 ${savedAnswer.feedback}`;
+                        }
+                    }
+                }
+                if (feedbackEl) feedbackEl.classList.remove('hidden');
+            } else {
+                if (dropZone) {
+                    dropZone.innerText = '?';
+                    dropZone.className = 'border-b-4 border-dashed border-amber-500 min-w-[120px] h-10 px-4 text-center text-amber-600 font-extrabold flex items-center justify-center bg-white rounded-md shadow-inner';
+                }
+                if (feedbackEl) feedbackEl.classList.add('hidden');
+            }
+
+            const optionsContainer = document.getElementById('options-container');
+            if (optionsContainer) {
+                optionsContainer.innerHTML = '';
+                
+                const shuffledOptions = [...exercise.options].sort(() => Math.random() - 0.5);
+                
+                shuffledOptions.forEach((opt) => {
+                    const btn = document.createElement('button');
+                    btn.innerText = opt.text;
+                    
+                    if (savedAnswer) {
+                        btn.disabled = true;
+                        if (opt.text === savedAnswer.text) {
+                            btn.className = 'p-3 bg-amber-100 border-2 border-amber-500 rounded-xl font-bold text-sm text-slate-700 scale-[1.02] cursor-not-allowed opacity-90 shadow-sm';
+                        } else {
+                            btn.className = 'p-3 bg-white border-2 border-amber-300 rounded-xl font-bold text-sm text-slate-700 opacity-40 cursor-not-allowed shadow-sm';
+                        }
+                    } else {
+                        btn.className = 'p-3 bg-white hover:bg-amber-100 border-2 border-amber-300 rounded-xl font-bold text-sm text-slate-700 transition shadow-sm hover:scale-[1.02] duration-150 cursor-pointer';
+                        btn.onclick = () => selectOption(opt, btn);
+                    }
+                    
+                    optionsContainer.appendChild(btn);
+                });
+            }
+        }
+
+        function selectOption(option, buttonElement) {
+            userAnswers[currentExerciseIndex] = option;
+            sentencesCompleted[currentExerciseIndex] = true;
+
+            const dropZone = document.getElementById('drop-zone');
+            if (dropZone) dropZone.innerText = option.text;
+
+            const feedback = document.getElementById('exercise-feedback');
+            if (feedback) feedback.classList.remove('hidden');
+
+            if (option.correct) {
+                if (dropZone) dropZone.className = 'border-2 border-emerald-400 min-w-[120px] h-10 px-4 text-center text-emerald-600 font-extrabold flex items-center justify-center bg-emerald-50 rounded-md shadow-sm animate-bounce';
+                if (feedback) {
+                    feedback.className = 'mt-4 p-4 rounded-xl text-center font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+                    feedback.innerHTML = `🎉 ${option.feedback}`;
+                }
+
+                if (sentencesFirstTry) {
+                    sentencesScore++;
+                }
+
+                triggerSuccessSound();
+                createConfettiAtElement(buttonElement);
+                
+                setTimeout(() => {
+                    speakCurrentSentence();
+                }, 500);
+            } else {
+                if (dropZone) dropZone.className = 'border-2 border-rose-400 min-w-[120px] h-10 px-4 text-center text-rose-600 font-extrabold flex items-center justify-center bg-rose-50 rounded-md shadow-sm';
+                if (feedback) {
+                    feedback.className = 'mt-4 p-4 rounded-xl text-center font-bold bg-rose-100 text-rose-800 border border-rose-300';
+                    feedback.innerHTML = `🧐 ${option.feedback}`;
+                }
+
+                sentencesFirstTry = false; 
+                triggerErrorSound();
+            }
+
+            const optionsContainer = document.getElementById('options-container');
+            if (optionsContainer) {
+                Array.from(optionsContainer.children).forEach(btn => {
+                    btn.disabled = true;
+                    if (btn.innerText === option.text) {
+                        btn.className = 'p-3 bg-amber-100 border-2 border-amber-500 rounded-xl font-bold text-sm text-slate-700 scale-[1.02] cursor-not-allowed opacity-90 shadow-sm';
+                    } else {
+                        btn.className = 'p-3 bg-white border-2 border-amber-300 rounded-xl font-bold text-sm text-slate-700 opacity-40 cursor-not-allowed shadow-sm';
+                    }
+                });
+            }
+        }
+
+        function speakCurrentSentence() {
+            const ex = exercises[currentExerciseIndex];
+            const dropZone = document.getElementById('drop-zone');
+            const dropZoneText = dropZone ? dropZone.innerText : '?';
+            const wordToUse = dropZoneText === '?' ? '_____' : dropZoneText.replace(/[\uE000-\uF8FF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|[\u2011-\u26FF]|\uD83E[\uDD10-\uDDFF]/g, '');
+            speakText(`${ex.part1} ${wordToUse} ${ex.part2}`);
+        }
+
+        function prevExercise() {
+            if (currentExerciseIndex > 0) {
+                currentExerciseIndex--;
+                loadExercise(currentExerciseIndex);
+            }
+        }
+
+        function nextExercise() {
+            if (currentExerciseIndex < exercises.length - 1) {
+                currentExerciseIndex++;
+                loadExercise(currentExerciseIndex);
+            } else {
+                showSentencesCongratsScreen();
+            }
+        }
+
+        function showSentencesCongratsScreen() {
+            const activeContent = document.getElementById('sentences-game-content');
+            if (activeContent) activeContent.classList.add('hidden');
+            const congratsPanel = document.getElementById('sentences-congrats-panel');
+            if (congratsPanel) congratsPanel.classList.remove('hidden');
+
+            const scoreVal = document.getElementById('sentences-final-score');
+            if (scoreVal) scoreVal.innerText = `${sentencesScore}/10`;
+
+            const commentVal = document.getElementById('sentences-final-comment');
+            const titleVal = document.getElementById('sentences-congrats-title');
+            const descVal = document.getElementById('sentences-congrats-desc');
+            const emojiVal = document.getElementById('congrats-emojis-container');
+
+            let titleText = "Sentence Builder Results!";
+            let commentText = "";
+            let descText = "";
+            let speechText = "";
+            let commentClass = "text-sm font-bold mt-2";
+            let bursts = 0;
+            let emojisHtml = "<span>🍇</span><span>🍊</span><span>🍓</span><span>🍋</span>";
+
+            if (sentencesScore === 0) {
+                titleText = "Keep Learning! 📖";
+                commentText = "You need to study the Flashcards! 📚";
+                commentClass = "text-sm font-bold text-rose-500 mt-2 animate-pulse";
+                descText = "Do not worry! Practice more with the Flashcards and try again! You can do it!";
+                speechText = "Keep trying! You got 0 out of 10. You need to review the flashcards to learn the fruits and vegetables.";
+                bursts = 0;
+                emojisHtml = "<span>🤔</span><span>📚</span><span>🧐</span>";
+            } else if (sentencesScore >= 1 && sentencesScore <= 3) {
+                titleText = "Practice is Key! 📖";
+                commentText = "Review needed! 🔍";
+                commentClass = "text-sm font-bold text-rose-500 mt-2 animate-pulse";
+                descText = "You need to study the flashcards to learn the fruits and vegetables better!";
+                speechText = `You scored ${sentencesScore} out of 10. You need to do a review of the flashcards to learn the fruits and vegetables better.`;
+                bursts = 0;
+                emojisHtml = "<span>🔍</span><span>📚</span><span>📝</span>";
+            } else if (sentencesScore >= 4 && sentencesScore <= 7) {
+                titleText = "Good Job! 👍";
+                commentText = "Good job! You are almost there! 🌟";
+                commentClass = "text-sm font-bold text-amber-500 mt-2";
+                descText = "Great work! You are very close to a perfect score. Keep going!";
+                speechText = `Good job, you scored ${sentencesScore} out of 10. You are almost there! Keep practicing!`;
+                bursts = 2; 
+                emojisHtml = "<span>⭐</span><span>👍</span><span>✨</span>";
+            } else if (sentencesScore >= 8 && sentencesScore <= 10) {
+                titleText = "Incredible! 🏆";
+                commentText = "You did amazing! Now you know the fruits and vegetables! 🤩";
+                commentClass = "text-sm font-bold text-emerald-600 mt-2 animate-bounce";
+                descText = "Excellent! You understand the sentences of fruits and vegetables perfectly! You are a superstar!";
+                speechText = `You did awesome, you scored ${sentencesScore} out of 10! Now you know the fruits and vegetables!`;
+                bursts = 5; 
+                emojisHtml = "<span>🏆</span><span>🥳</span><span>✨</span><span>👑</span>";
+            }
+
+            if (titleVal) titleVal.innerText = titleText;
+            if (commentVal) {
+                commentVal.innerText = commentText;
+                commentVal.className = commentClass;
+            }
+            if (descVal) descVal.innerText = descText;
+            if (emojiVal) emojiVal.innerHTML = emojisHtml;
+
+            speakText(speechText);
+
+            if (bursts > 0) {
+                triggerSentencesVictoryCelebration(bursts);
+            }
+        }
+
+        function triggerSentencesVictoryCelebration(burstsCount = 5) {
+            triggerConfettiRain();
+            
+            const screenWidth = window.innerWidth;
+            const screenHeight = window.innerHeight;
+            const centerX = screenWidth / 2;
+            const centerY = screenHeight / 2;
+
+            const fruitEmojis = ['🍎', '🍌', '🍓', '🍊', '🍉', '🍇', '🍍', '🥭', '🫐', '🍋'];
+
+            for (let i = 0; i < burstsCount; i++) {
+                setTimeout(() => {
+                    const offsetChanceX = (Math.random() - 0.5) * 350;
+                    const offsetChanceY = (Math.random() - 0.5) * 150;
+                    const randomFruit = fruitEmojis[Math.floor(Math.random() * fruitEmojis.length)];
+                    
+                    for (let p = 0; p < 8; p++) {
+                        createExplodingParticle(randomFruit, centerX + offsetChanceX, centerY + offsetChanceY, p % 2 === 0 ? 'left' : 'right');
+                    }
+
+                    for (let s = 0; s < 12; s++) {
+                        createExplodingParticle('✨', centerX + offsetChanceX, centerY + offsetChanceY, s % 2 === 0 ? 'left' : 'right');
+                        createExplodingParticle('⭐', centerX + offsetChanceX, centerY + offsetChanceY, s % 2 === 0 ? 'right' : 'left');
+                    }
+
+                    triggerSuccessSound();
+                }, i * 350);
+            }
+        }
+
+        function goToPronunciationFromSentences() {
+            switchTab('pronounce');
+        }
+
+        function restartSentencesGame() {
+            sentencesScore = 0;
+            sentencesCompleted = Array(10).fill(false);
+            userAnswers = Array(10).fill(null); 
+            currentExerciseIndex = 0;
+            loadExercise(0);
+        }
+
+
+        // --- LÓGICA DE LA PESTAÑA 3: PRONUNCIATION ---
+        function loadPronounceCard(index) {
+            const item = vocabulary[index];
+            currentPronounceIndex = index;
+
+            const gamePanel = document.getElementById('pronounce-game-panel');
+            if (gamePanel) {
+                gamePanel.classList.remove('hidden');
+                gamePanel.classList.add('block');
+            }
+            const congratsPanel = document.getElementById('pronounce-congrats-panel');
+            if (congratsPanel) congratsPanel.classList.add('hidden');
+
+            const cardInner = document.getElementById('pronounce-card-inner');
+            if (cardInner) cardInner.classList.remove('flipped');
+
+            const typeTag = document.getElementById('pronounce-type-tag');
+            if (typeTag) {
+                typeTag.innerText = item.type === 'fruit' ? '🍓 Fruit' : '🥕 Veggie';
+                typeTag.className = item.type === 'fruit' 
+                    ? 'absolute top-3 left-3 text-xs font-bold text-rose-500 bg-rose-100 px-3 py-1 rounded-full uppercase tracking-wider'
+                    : 'absolute top-3 left-3 text-xs font-bold text-amber-700 bg-amber-100 px-3 py-1 rounded-full uppercase tracking-wider';
+            }
+            
+            const pEmoji = document.getElementById('pronounce-emoji');
+            if (pEmoji) pEmoji.innerText = item.emoji;
+            const pEmojiBack = document.getElementById('pronounce-emoji-back');
+            if (pEmojiBack) pEmojiBack.innerText = item.emoji;
+            const pEngWord = document.getElementById('pronounce-english-word');
+            if (pEngWord) pEngWord.innerText = item.english;
+
+            const progressIndicator = document.getElementById('pronounce-progress-indicator');
+            if (progressIndicator) progressIndicator.innerText = `Card ${index + 1} of ${vocabulary.length}`;
+
+            const heardBox = document.getElementById('heard-speech-box');
+            if (heardBox) heardBox.classList.add('hidden');
+            resetMicButtonVisuals();
+
+            const nextBtn = document.getElementById('btn-next-pronounce');
+            if (nextBtn) {
+                if (index === vocabulary.length - 1) {
+                    nextBtn.innerHTML = 'Finish <i class="fa-solid fa-flag-checkered ml-1 font-fredoka"></i>';
+                } else {
+                    nextBtn.innerHTML = 'Next <i class="fa-solid fa-arrow-right ml-1 font-fredoka"></i>';
+                }
+            }
+        }
+
+        function prevPronounceCard() {
+            if (currentPronounceIndex > 0) {
+                loadPronounceCard(currentPronounceIndex - 1);
+            }
+        }
+
+        // CONTROLAR EL AVANCE DE TARJETA DE PRONUNCIACIÓN
+        function nextPronounceCard() {
+            const innerCard = document.getElementById('pronounce-card-inner');
+            const isFlipped = innerCard ? innerCard.classList.contains('flipped') : false;
+
+            if (currentPronounceIndex === vocabulary.length - 1 && isFlipped) {
+                showPronunciationCongratsScreen();
+                return;
+            }
+
+            if (currentPronounceIndex < vocabulary.length - 1) {
+                loadPronounceCard(currentPronounceIndex + 1);
+            } else {
+                loadPronounceCard(0);
+            }
+        }
+
+        function showPronunciationCongratsScreen() {
+            document.getElementById('pronounce-game-panel').classList.add('hidden');
+            document.getElementById('pronounce-game-panel').classList.remove('block');
+            document.getElementById('pronounce-congrats-panel').classList.remove('hidden');
+            document.getElementById('pronounce-congrats-panel').classList.add('block');
+            
+            triggerSuccessSound();
+            triggerConfettiRain();
+            
+            setTimeout(() => {
+                speakText("Good job! Now you know how to pronounce each fruit and vegetable! Keep going!");
+            }, 500);
+        }
+
+        function restartPronunciationSection() {
+            loadPronounceCard(0);
+        }
+
+        function initSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.lang = currentAccent === 'US' ? 'en-US' : 'en-GB'; 
+                recognition.interimResults = false;
+                recognition.maxAlternatives = 1;
+
+                recognition.onstart = function() {
+                    isListening = true;
+                    const btnMic = document.getElementById('btn-mic');
+                    if (btnMic) btnMic.className = "w-20 h-20 bg-red-500 text-white rounded-full flex items-center justify-center shadow-lg transition duration-300 mic-listening";
+                    const statusText = document.getElementById('mic-status-text');
+                    if (statusText) {
+                        statusText.innerText = "🔊 Listening... Speak now!";
+                        statusText.className = "text-sm font-bold text-red-500 uppercase tracking-wider animate-pulse";
+                    }
+                };
+
+                recognition.onerror = function(event) {
+                    stopSpeechRecognition();
+                    const statusText = document.getElementById('mic-status-text');
+                    if (statusText) {
+                        if (event.error === 'not-allowed') {
+                            statusText.innerText = "❌ Microphone blocked or no permission";
+                        } else {
+                            statusText.innerText = "❌ Couldn't hear you clearly. Try again!";
+                        }
+                    }
+                };
+
+                recognition.onend = function() {
+                    stopSpeechRecognition();
+                };
+
+                recognition.onresult = function(event) {
+                    const speechResult = event.results[0][0].transcript.toLowerCase().trim();
+                    evaluatePronunciation(speechResult);
+                };
+            } else {
+                const statusText = document.getElementById('mic-status-text');
+                if (statusText) statusText.innerText = "🎙️ Speech recognition not supported in this browser";
+                const btnMic = document.getElementById('btn-mic');
+                if (btnMic) {
+                    btnMic.classList.add('opacity-50', 'cursor-not-allowed');
+                    btnMic.disabled = true;
+                }
+            }
+        }
+
+        // Iniciar reconocimiento de voz
+        function startSpeechRecognition() {
+            if (!recognition) {
+                alert("Speech recognition is not supported in this browser.");
+                return;
+            }
+            if (isListening) {
+                stopSpeechRecognition();
+                return;
+            }
+            try {
+                recognition.start();
+            } catch(e) {
+                stopSpeechRecognition();
+            }
+        }
+
+        function stopSpeechRecognition() {
+            if (recognition && isListening) {
+                recognition.stop();
+            }
+            isListening = false;
+            resetMicButtonVisuals();
+        }
+
+        function resetMicButtonVisuals() {
+            const btnMic = document.getElementById('btn-mic');
+            if (btnMic) {
+                btnMic.className = "w-20 h-20 bg-blue-500 hover:bg-blue-600 text-white rounded-full flex items-center justify-center shadow-lg transition duration-300 transform hover:scale-105";
+            }
+            const statusText = document.getElementById('mic-status-text');
+            if (statusText) {
+                statusText.innerText = "Tap the microphone to speak";
+                statusText.className = "text-sm font-bold text-slate-500 uppercase tracking-wider";
+            }
+        }
+
+        function evaluatePronunciation(spokenText) {
+            const currentItem = vocabulary[currentPronounceIndex];
+            const targetWord = currentItem.english.toLowerCase();
+
+            const heardBox = document.getElementById('heard-speech-box');
+            const heardSpan = document.getElementById('heard-speech-text');
+            if (heardBox) heardBox.classList.remove('hidden');
+            if (heardSpan) heardSpan.innerText = `"${spokenText}"`;
+
+            if (spokenText.includes(targetWord) || targetWord.includes(spokenText)) {
+                triggerPronounceSuccess(currentItem);
+            } else {
+                triggerErrorSound();
+                if (heardBox) heardBox.className = "bg-rose-50 border border-rose-200 rounded-xl px-4 py-2 text-center text-sm font-semibold max-w-xs animate-shake";
+                const statusText = document.getElementById('mic-status-text');
+                if (statusText) {
+                    statusText.innerText = "❌ Try again! Say: " + currentItem.english;
+                    statusText.className = "text-sm font-bold text-rose-500 uppercase tracking-wider";
+                }
+                speakText(currentItem.english);
+            }
+        }
+
+        // REVELAR RESPUESTA EN PRONUNCIACIÓN (Dando vuelta a la tarjeta con feedback)
+        function revealPronunciationAnswer() {
+            const currentItem = vocabulary[currentPronounceIndex];
+            const heardBox = document.getElementById('heard-speech-box');
+            const heardSpan = document.getElementById('heard-speech-text');
+            if (heardBox) heardBox.classList.remove('hidden');
+            if (heardSpan) heardSpan.innerText = `"${currentItem.english}" (Revealed)`;
+            triggerPronounceSuccess(currentItem);
+        }
+
+        function triggerPronounceSuccess(item) {
+            triggerSuccessSound();
+            const heardBox = document.getElementById('heard-speech-box');
+            if (heardBox) heardBox.className = "bg-emerald-100 border border-emerald-300 rounded-xl px-4 py-2 text-center text-sm font-semibold max-w-xs";
+            
+            const statusText = document.getElementById('mic-status-text');
+            if (statusText) {
+                statusText.innerText = "✨ GREAT! PERFECT PRONUNCIATION! ✨";
+                statusText.className = "text-sm font-bold text-emerald-600 uppercase tracking-wider";
+            }
+
+            const cardInner = document.getElementById('pronounce-card-inner');
+            if (cardInner) cardInner.classList.add('flipped');
+
+            triggerExplosionOfFruitFromSides(item.emoji, cardInner);
+
+            setTimeout(() => {
+                speakText("Awesome! " + item.english);
+            }, 300);
+
+            if (!masteredVocabulary.includes(item.id)) {
+                masteredVocabulary.push(item.id);
+                localStorage.setItem('masteredVocab', JSON.stringify(masteredVocabulary));
+                updateOverallProgress();
+            }
+        }
+
+        function triggerExplosionOfFruitFromSides(emoji, element) {
+            if (!element) return;
+            const rect = element.getBoundingClientRect();
+            const leftX = rect.left;
+            const rightX = rect.right;
+            const centerY = rect.top + (rect.height / 2);
+            const particleCount = 12;
+
+            for (let i = 0; i < particleCount; i++) {
+                createExplodingParticle(emoji, leftX, centerY, 'left');
+                createExplodingParticle(emoji, rightX, centerY, 'right');
+            }
+        }
+
+        function createExplodingParticle(emoji, startX, startY, side) {
+            const particle = document.createElement('div');
+            particle.className = 'fruit-particle';
+            particle.innerText = emoji;
+            document.body.appendChild(particle);
+
+            let posX = startX;
+            let posY = startY;
+            let speed = Math.random() * 9 + 6;
+
+            let velX, velY;
+            if (side === 'left') {
+                const angle = Math.PI - (Math.random() * (Math.PI / 4) + Math.PI / 8); 
+                velX = Math.cos(angle) * speed;
+                velY = Math.sin(angle) * speed - 5; 
+            } else {
+                const angle = (Math.random() * (Math.PI / 4)) + Math.PI / 8;
+                velX = Math.cos(angle) * speed;
+                velY = -Math.sin(angle) * speed - 5; 
+            }
+
+            let opacity = 1;
+            let rotation = Math.random() * 360;
+            let rotSpeed = Math.random() * 10 - 5;
+            let scale = Math.random() * 0.7 + 0.6; 
+            const gravity = 0.28; 
+
+            function updatePhysics() {
+                posX += velX;
+                posY += velY;
+                velY += gravity; 
+                opacity -= 0.02; 
+                rotation += rotSpeed;
+
+                particle.style.transform = `translate3d(${posX}px, ${posY}px, 0) scale(${scale}) rotate(${rotation}deg)`;
+                particle.style.opacity = opacity;
+
+                if (opacity > 0) {
+                    requestAnimationFrame(updatePhysics);
+                } else {
+                    particle.remove();
+                }
+            }
+            requestAnimationFrame(updatePhysics);
+        }
+
+
+        // --- SINTETIZADOR WEB PARA EFECTOS DE SONIDO ---
+        let audioCtx;
+        function getAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioCtx;
+        }
+
+        function triggerSuccessSound() {
+            try {
+                const ctx = getAudioContext();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, ctx.currentTime); 
+                osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15); 
+                
+                gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                
+                osc.start();
+                osc.stop(ctx.currentTime + 0.3);
+            } catch(e) {}
+        }
+
+        function triggerErrorSound() {
+            try {
+                const ctx = getAudioContext();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(220, ctx.currentTime); 
+                osc.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.25); 
+                
+                gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                
+                osc.start();
+                osc.stop(ctx.currentTime + 0.3);
+            } catch(e) {}
+        }
+
+
+        // --- MOTOR DE CONFETI EN CANVAS ---
+        const canvas = document.getElementById('confetti-canvas');
+        const canvasCtx = canvas.getContext('2d');
+        let confetti = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class ConfettiParticle {
+            constructor(x, y, isExplosion = false) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 8 + 4;
+                this.color = `hsl(${Math.random() * 360}, 90%, 60%)`;
+                
+                if (isExplosion) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = Math.random() * 6 + 2;
+                    this.vx = Math.cos(angle) * speed;
+                    this.vy = Math.sin(angle) * speed - 2;
+                } else {
+                    this.vx = Math.random() * 3 - 1.5;
+                    this.vy = Math.random() * 4 + 2;
+                }
+                
+                this.opacity = 1;
+                this.rotation = Math.random() * Math.PI * 2;
+                this.rotationSpeed = Math.random() * 0.2 - 0.1;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.rotation += this.rotationSpeed;
+                this.opacity -= 0.015;
+            }
+
+            draw() {
+                canvasCtx.save();
+                canvasCtx.translate(this.x, this.y);
+                canvasCtx.rotate(this.rotation);
+                canvasCtx.fillStyle = this.color;
+                canvasCtx.globalAlpha = this.opacity;
+                canvasCtx.fillRect(-this.size / 2, -this.size / 2, this.size, this.size);
+                canvasCtx.restore();
+            }
+        }
+
+        function createConfettiAtElement(element) {
+            if (!element) return;
+            const rect = element.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top + rect.height / 2;
+            
+            for (let i = 0; i < 30; i++) {
+                confetti.push(new ConfettiParticle(x, y, true));
+            }
+            startAnimationLoop();
+        }
+
+        function triggerConfettiRain() {
+            for (let i = 0; i < 150; i++) {
+                confetti.push(new ConfettiParticle(Math.random() * canvas.width, Math.random() * -20));
+            }
+            startAnimationLoop();
+        }
+
+        let animationFrameId = null;
+        function startAnimationLoop() {
+            if (!animationFrameId) {
+                animate();
+            }
+        }
+
+        function animate() {
+            canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+            confetti = confetti.filter(p => p.opacity > 0 && p.y < canvas.height && p.x > 0 && p.x < canvas.width);
+            
+            confetti.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            if (confetti.length > 0) {
+                animationFrameId = requestAnimationFrame(animate);
+            } else {
+                animationFrameId = null;
+            }
+        }
+    </script>
+</body>
+</html>
